@@ -1,6 +1,6 @@
 <?php
 /**
- * Shortcode [formwake].
+ * Shortcodes [formwake] (forms) and [formwake_meeting] (HubSpot Meetings scheduler).
  *
  * @package FormWakeForHubSpot
  */
@@ -8,14 +8,20 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Renders a lazy-loading placeholder for a HubSpot form.
+ * Renders lazy-loading placeholders for HubSpot forms and meeting schedulers.
  */
 class FormWake_Shortcode {
 
-	const TAG                = 'formwake';
-	const PATTERN_FORM_ID    = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
-	const DEFAULT_MIN_HEIGHT = 400;
-	const MAX_MIN_HEIGHT     = 3000;
+	const TAG                        = 'formwake';
+	const TAG_MEETING                = 'formwake_meeting';
+	const PATTERN_FORM_ID            = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iD';
+	const PATTERN_MEETING_HOST       = '/^meetings(-[a-z0-9]+)?\.hubspot\.com$/D';
+	const PATTERN_MEETING_PATH       = '/^\/[A-Za-z0-9._~\/-]{1,200}$/D';
+	const PATTERN_MEETING_PARAM      = '/^[A-Za-z0-9_.-]{1,64}$/D';
+	const MAX_MEETING_PARAMS         = 10;
+	const DEFAULT_MIN_HEIGHT         = 400;
+	const DEFAULT_MEETING_MIN_HEIGHT = 700;
+	const MAX_MIN_HEIGHT             = 3000;
 
 	/**
 	 * Options service.
@@ -49,6 +55,7 @@ class FormWake_Shortcode {
 	 */
 	public function register_hooks() {
 		add_shortcode( self::TAG, array( $this, 'handle' ) );
+		add_shortcode( self::TAG_MEETING, array( $this, 'handle_meeting' ) );
 	}
 
 	/**
@@ -67,6 +74,103 @@ class FormWake_Shortcode {
 			self::TAG
 		);
 		return $this->render_form( $atts['id'], $atts['min_height'] );
+	}
+
+	/**
+	 * Meeting shortcode callback.
+	 *
+	 * @param array<string, string>|string $atts Shortcode attributes.
+	 * @return string
+	 */
+	public function handle_meeting( $atts ) {
+		$atts = shortcode_atts(
+			array(
+				'url'        => '',
+				'min_height' => self::DEFAULT_MEETING_MIN_HEIGHT,
+			),
+			$atts,
+			self::TAG_MEETING
+		);
+		return $this->render_meeting( $atts['url'], $atts['min_height'] );
+	}
+
+	/**
+	 * Renders a meeting scheduler placeholder. Shared entry point for shortcode and future blocks/modules.
+	 * Needs no portal ID: the meeting link already identifies the HubSpot user.
+	 *
+	 * @param mixed $url        Raw meeting link, e.g. https://meetings-eu1.hubspot.com/jane.
+	 * @param mixed $min_height Raw minimum height in px.
+	 * @return string HTML.
+	 */
+	public function render_meeting( $url, $min_height ) {
+		$url = self::validate_meeting_url( $url );
+		if ( '' === $url ) {
+			return $this->editor_notice( __( 'FormWake: the meeting link is missing or not a HubSpot meeting link (https://meetings.hubspot.com/… or https://meetings-eu1.hubspot.com/…).', 'formwake-for-hubspot' ) );
+		}
+
+		$min_height = self::validate_min_height( $min_height );
+		$this->assets->enqueue();
+
+		$style = $min_height > 0 ? 'min-height:' . $min_height . 'px' : '';
+
+		return sprintf(
+			'<div class="formwake-meeting" data-formwake-meeting-url="%1$s"%2$s></div>',
+			esc_url( $url ),
+			'' !== $style ? ' style="' . esc_attr( $style ) . '"' : ''
+		);
+	}
+
+	/**
+	 * Returns a normalized HubSpot meeting link (https, HubSpot meetings host, plain path), otherwise an empty string.
+	 *
+	 * Query parameters from HubSpot's embed code (e.g. prefilled properties like ?interesse_an=…) are kept:
+	 * each name must be a plain identifier, each value is re-encoded. "embed" is dropped (the frontend adds it),
+	 * the fragment is dropped.
+	 *
+	 * @param mixed $url Raw value.
+	 * @return string
+	 */
+	public static function validate_meeting_url( $url ) {
+		if ( ! is_scalar( $url ) ) {
+			return '';
+		}
+		$parts = wp_parse_url( trim( (string) $url ) );
+		if ( ! is_array( $parts ) || ! isset( $parts['scheme'], $parts['host'], $parts['path'] )
+			|| 'https' !== strtolower( $parts['scheme'] )
+			|| isset( $parts['user'] ) || isset( $parts['pass'] ) || isset( $parts['port'] ) ) {
+			return '';
+		}
+		$host = strtolower( $parts['host'] );
+		$path = rtrim( $parts['path'], '/' );
+		if ( ! preg_match( self::PATTERN_MEETING_HOST, $host ) || ! preg_match( self::PATTERN_MEETING_PATH, $path )
+			|| false !== strpos( $path, '..' ) ) {
+			return '';
+		}
+		return 'https://' . $host . $path . self::meeting_query( isset( $parts['query'] ) ? $parts['query'] : '' );
+	}
+
+	/**
+	 * Rebuilds a meeting link query string from validated, re-encoded parameters.
+	 *
+	 * @param string $query Raw query string without "?".
+	 * @return string "" or "?name=value&…".
+	 */
+	private static function meeting_query( $query ) {
+		$pairs = array();
+		foreach ( explode( '&', $query ) as $pair ) {
+			if ( '' === $pair || count( $pairs ) >= self::MAX_MEETING_PARAMS ) {
+				continue;
+			}
+			$kv    = explode( '=', $pair, 2 );
+			$name  = rawurldecode( $kv[0] );
+			$value = isset( $kv[1] ) ? rawurldecode( str_replace( '+', ' ', $kv[1] ) ) : '';
+			if ( 'embed' === strtolower( $name ) || ! preg_match( self::PATTERN_MEETING_PARAM, $name )
+				|| strlen( $value ) > 200 || preg_match( '/[\x00-\x1F\x7F]/', $value ) ) {
+				continue;
+			}
+			$pairs[] = rawurlencode( $name ) . '=' . rawurlencode( $value );
+		}
+		return $pairs ? '?' . implode( '&', $pairs ) : '';
 	}
 
 	/**

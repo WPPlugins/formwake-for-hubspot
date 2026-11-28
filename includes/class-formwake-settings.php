@@ -153,27 +153,28 @@ class FormWake_Settings {
 		add_settings_section( 'formwake_debug', __( 'Debugging', 'formwake-for-hubspot' ), '__return_null', $page, $card );
 
 		$fields = array(
-			'portal_id'    => array( 'formwake_account', __( 'Portal ID', 'formwake-for-hubspot' ), 'text', __( 'Your HubSpot account ID (digits only).', 'formwake-for-hubspot' ) ),
-			'region'       => array(
+			'portal_id'     => array( 'formwake_account', __( 'Portal ID', 'formwake-for-hubspot' ), 'text', __( 'Your HubSpot account ID (digits only).', 'formwake-for-hubspot' ) ),
+			'region'        => array(
 				'formwake_account',
 				__( 'Region', 'formwake-for-hubspot' ),
 				'select',
 				__( 'The data center of your HubSpot account (shown in the embed code as data-region).', 'formwake-for-hubspot' ),
 				array_combine( FormWake_Options::REGIONS, FormWake_Options::REGIONS ),
 			),
-			'embed_type'   => array(
+			'embed_type'    => array(
 				'formwake_account',
 				__( 'Embed type', 'formwake-for-hubspot' ),
 				'select',
 				__( 'The developer embed requires Marketing Hub or Content Hub Professional/Enterprise.', 'formwake-for-hubspot' ),
 				$this->embed_type_labels(),
 			),
-			'lazy_load'    => array( 'formwake_loading', __( 'Lazy loading', 'formwake-for-hubspot' ), 'checkbox', __( 'Load the HubSpot script only when a form comes close to the viewport.', 'formwake-for-hubspot' ) ),
-			'root_margin'  => array( 'formwake_loading', __( 'Preload distance', 'formwake-for-hubspot' ), 'text', __( 'How early to start loading before the form becomes visible, e.g. "200px".', 'formwake-for-hubspot' ) ),
-			'event_ready'  => array( 'formwake_tracking', __( 'Form ready', 'formwake-for-hubspot' ), 'text', '' ),
-			'event_submit' => array( 'formwake_tracking', __( 'Submission success', 'formwake-for-hubspot' ), 'text', '' ),
-			'event_error'  => array( 'formwake_tracking', __( 'Submission failed', 'formwake-for-hubspot' ), 'text', '' ),
-			'debug'        => array( 'formwake_debug', __( 'Debug mode', 'formwake-for-hubspot' ), 'checkbox', __( 'Log form events to the browser console. Only visible to logged-in administrators.', 'formwake-for-hubspot' ) ),
+			'lazy_load'     => array( 'formwake_loading', __( 'Lazy loading', 'formwake-for-hubspot' ), 'checkbox', __( 'Load the HubSpot script only when a form comes close to the viewport.', 'formwake-for-hubspot' ) ),
+			'root_margin'   => array( 'formwake_loading', __( 'Preload distance', 'formwake-for-hubspot' ), 'text', __( 'How early to start loading before the form becomes visible, e.g. "200px".', 'formwake-for-hubspot' ) ),
+			'event_ready'   => array( 'formwake_tracking', __( 'Form ready', 'formwake-for-hubspot' ), 'text', '' ),
+			'event_submit'  => array( 'formwake_tracking', __( 'Submission success', 'formwake-for-hubspot' ), 'text', '' ),
+			'event_error'   => array( 'formwake_tracking', __( 'Submission failed', 'formwake-for-hubspot' ), 'text', '' ),
+			'event_meeting' => array( 'formwake_tracking', __( 'Meeting booked', 'formwake-for-hubspot' ), 'text', '' ),
+			'debug'         => array( 'formwake_debug', __( 'Debug mode', 'formwake-for-hubspot' ), 'checkbox', __( 'Log form events to the browser console. Only visible to logged-in administrators.', 'formwake-for-hubspot' ) ),
 		);
 
 		foreach ( $fields as $key => $field ) {
@@ -341,11 +342,12 @@ class FormWake_Settings {
 	 * @return void
 	 */
 	private function render_sidebar() {
-		$shortcode = '[formwake id="FORM-UUID" min_height="400"]';
+		$shortcode         = '[formwake id="FORM-UUID" min_height="400"]';
+		$meeting_shortcode = '[formwake_meeting url="https://meetings-eu1.hubspot.com/your-name"]';
 		?>
 		<aside class="formwake-sidebar">
 			<div class="formwake-card">
-				<h2><?php esc_html_e( 'Embed a form', 'formwake-for-hubspot' ); ?></h2>
+				<h2><?php esc_html_e( 'Embed a form or meeting', 'formwake-for-hubspot' ); ?></h2>
 				<p><?php esc_html_e( 'Add this shortcode to any page and replace FORM-UUID with the ID of your form:', 'formwake-for-hubspot' ); ?></p>
 				<div class="formwake-shortcode">
 					<code id="formwake-shortcode"><?php echo esc_html( $shortcode ); ?></code>
@@ -356,6 +358,14 @@ class FormWake_Settings {
 				<p class="formwake-copy-status screen-reader-text" aria-live="polite"></p>
 				<h3><?php esc_html_e( 'Form ID and region', 'formwake-for-hubspot' ); ?></h3>
 				<p><?php esc_html_e( 'In HubSpot, open Marketing → Forms → (your form) → Share → Embed code. The form ID is data-form-id, the region is data-region (eu1 = EU, na1/na2 = US).', 'formwake-for-hubspot' ); ?></p>
+				<h3><?php esc_html_e( 'Meeting scheduler', 'formwake-for-hubspot' ); ?></h3>
+				<p><?php esc_html_e( 'For a HubSpot meeting scheduler, use your meeting link from HubSpot → Meetings:', 'formwake-for-hubspot' ); ?></p>
+				<div class="formwake-shortcode">
+					<code id="formwake-shortcode-meeting"><?php echo esc_html( $meeting_shortcode ); ?></code>
+					<button type="button" class="button formwake-copy" data-copy-target="formwake-shortcode-meeting" data-label-copied="<?php esc_attr_e( 'Copied', 'formwake-for-hubspot' ); ?>">
+						<?php esc_html_e( 'Copy', 'formwake-for-hubspot' ); ?>
+					</button>
+				</div>
 			</div>
 
 			<div class="formwake-card">

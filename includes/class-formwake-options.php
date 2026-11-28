@@ -38,15 +38,16 @@ class FormWake_Options {
 	 */
 	public static function defaults() {
 		return array(
-			'portal_id'    => '',
-			'region'       => 'eu1',
-			'embed_type'   => 'frame',
-			'lazy_load'    => true,
-			'root_margin'  => '200px',
-			'event_ready'  => 'hubspot_form_ready',
-			'event_submit' => 'hubspot_form_submit',
-			'event_error'  => 'hubspot_form_error',
-			'debug'        => false,
+			'portal_id'     => '',
+			'region'        => 'eu1',
+			'embed_type'    => 'frame',
+			'lazy_load'     => true,
+			'root_margin'   => '200px',
+			'event_ready'   => 'hubspot_form_ready',
+			'event_submit'  => 'hubspot_form_submit',
+			'event_error'   => 'hubspot_form_error',
+			'event_meeting' => 'hubspot_meeting_booked',
+			'debug'         => false,
 		);
 	}
 
@@ -154,7 +155,7 @@ class FormWake_Options {
 		}
 
 		// dataLayer event names.
-		foreach ( array( 'event_ready', 'event_submit', 'event_error' ) as $key ) {
+		foreach ( array( 'event_ready', 'event_submit', 'event_error', 'event_meeting' ) as $key ) {
 			$value = isset( $input[ $key ] ) ? trim( self::scalar( $input[ $key ] ) ) : $fallback[ $key ];
 			if ( preg_match( self::PATTERN_EVENT_NAME, $value ) ) {
 				$out[ $key ] = $value;

@@ -4,15 +4,15 @@ Tags: hubspot, forms, lazy load, google tag manager, datalayer
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.3.0
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Lazy-load forms from HubSpot's new form editor, keep them working with cookie banners and send clean dataLayer events to GTM.
+Lazy-load HubSpot forms and meeting schedulers, keep them working with cookie banners and send clean dataLayer events to GTM.
 
 == Description ==
 
-FormWake for HubSpot embeds forms built with HubSpot's updated form editor without the official HubSpot plugin. It focuses on three things:
+FormWake for HubSpot embeds forms built with HubSpot's updated form editor and HubSpot meeting schedulers without the official HubSpot plugin. It focuses on three things:
 
 * **Performance:** the HubSpot form script is only loaded when a form comes close to the viewport (IntersectionObserver). A placeholder with a fixed minimum height prevents layout shift (CLS).
 * **Cookie banners:** the form script can be exempted from marketing consent blocking via a filter, so forms keep working for visitors who decline marketing cookies.
@@ -51,6 +51,15 @@ Enter your portal ID and region under **Settings → FormWake**. Then add the sh
 * `id` (required): the form ID (UUID) from the HubSpot embed code (`data-form-id`).
 * `min_height` (optional, default 400, max 3000): placeholder height in pixels to avoid layout shift.
 
+For a HubSpot meeting scheduler, use your meeting link from HubSpot → Meetings (no portal ID needed):
+
+`[formwake_meeting url="https://meetings-eu1.hubspot.com/your-name"]`
+
+* `url` (required): your HubSpot meeting link (`meetings.hubspot.com` or `meetings-eu1.hubspot.com`). You can paste the `data-src` from HubSpot's embed code – parameters such as prefilled properties (`?interesse_an=…`) are kept. Use fixed values only – never personal data like an email address, as the link is visible in the page source.
+
+To prefill personal values (e.g. from a link in an email), add them to the page URL instead, e.g. `/contact/?email=…` – HubSpot's meetings script passes the page's URL parameters to the scheduler. Note that such URLs also end up in server logs and analytics tools.
+* `min_height` (optional, default 700, max 3000): placeholder height in pixels.
+
 = dataLayer payload =
 
 `{ event, form_id, instance_id, page_path, conversion_id }`
@@ -66,7 +75,7 @@ Use the `formwake_script_attributes` filter to add attributes your consent tool 
 	return $attributes;
 }, 10, 2 );`
 
-The `$context` parameter is `loader` (this plugin's own script tags) or `embed` (the HubSpot form script). Please check with your legal advisor whether loading the HubSpot form script without consent is acceptable for your use case.
+The `$context` parameter is `loader` (this plugin's own script tags) or `embed` (the HubSpot form and meetings scripts). Please check with your legal advisor whether loading the HubSpot form script without consent is acceptable for your use case.
 
 == External services ==
 
@@ -75,6 +84,7 @@ This plugin embeds forms from **HubSpot** (HubSpot, Inc.), an external service. 
 * **What is loaded:** the HubSpot form embed script from `js.hsforms.net` (region na1) or `js-{region}.hsforms.net` (e.g. `js-eu1.hsforms.net`). This script then loads the form and further resources from HubSpot domains.
 * **When:** only on pages that contain the `[formwake]` shortcode – with lazy loading enabled, only once a form comes close to the visible area of the page.
 * **What data is sent:** loading the script transmits the visitor's IP address, browser information and the page URL to HubSpot, as with any external resource. When a visitor submits a form, the entered form data is sent to HubSpot and stored in the site owner's HubSpot account. The plugin itself does not send any data to HubSpot from the server.
+* **Meeting schedulers:** the `[formwake_meeting]` shortcode loads HubSpot's meetings embed script from `static.hsappstatic.net` and the scheduler page from `meetings.hubspot.com` / `meetings-{region}.hubspot.com` – only once the scheduler comes close to the visible area. When a visitor books a meeting, the entered data is sent to HubSpot and stored in the site owner's HubSpot account.
 * HubSpot terms of service: https://legal.hubspot.com/terms-of-service
 * HubSpot privacy policy: https://legal.hubspot.com/privacy-policy
 
@@ -104,18 +114,26 @@ Yes. Each form loads on its own when it comes close to the viewport, so a form f
 
 Yes. A form inside a hidden element (closed popup, inactive tab, collapsed accordion) loads when it becomes visible. Forms that a theme or page builder inserts later via JavaScript are detected automatically. If a custom script needs it, call `window.formwake.scan( element )` after inserting the form markup.
 
+= Which dataLayer event does a meeting booking send? =
+
+`{ event: "hubspot_meeting_booked", page_path }` (event name configurable under Settings → FormWake). The booking message from HubSpot also contains the visitor's name and email – FormWake only reads the success flag and never forwards personal data. Messages from other origins are ignored.
+
 = Debug mode shows nothing =
 
 Debug output is only printed for logged-in administrators. If you use a page cache that also caches pages for logged-in users, exclude administrators from caching.
 
 == Screenshots ==
 
-1. Settings page: status box, all options in clear sections and a help sidebar with the shortcode to copy.
+1. Settings page: status box, all options in clear sections and a help sidebar with the form and meeting shortcodes to copy.
 2. A HubSpot form embedded with the [formwake] shortcode. The HubSpot script only loads when the form comes close to the viewport.
 3. Google Tag Manager preview: the hubspot_form_submit event with form_id, instance_id, conversion_id and page_path.
 4. A GTM Custom Event trigger on hubspot_form_submit – all you need to fire GA4 or Google Ads conversion tags.
 
 == Changelog ==
+
+= 0.4.0 =
+* New: HubSpot meeting schedulers via `[formwake_meeting url="…"]` – lazy-loaded like forms, also in popups and tabs.
+* New: dataLayer event `hubspot_meeting_booked` (name configurable) when a visitor books a meeting. Only the event and the page path are sent – never the visitor's name or email.
 
 = 0.3.0 =
 * Each form now loads on its own when it comes close to the viewport (previously all forms loaded with the first one).

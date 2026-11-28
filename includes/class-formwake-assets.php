@@ -13,6 +13,11 @@ defined( 'ABSPATH' ) || exit;
 class FormWake_Assets {
 
 	/**
+	 * HubSpot Meetings embed script (fixed URL, same for all regions).
+	 */
+	const MEETINGS_SCRIPT_URL = 'https://static.hsappstatic.net/MeetingsEmbed/ex/MeetingsEmbedCode.js';
+
+	/**
 	 * Options service.
 	 *
 	 * @var FormWake_Options
@@ -107,20 +112,22 @@ class FormWake_Assets {
 		$o = $this->options->all();
 
 		$config = array(
-			'portalId'   => $o['portal_id'],
-			'region'     => $o['region'],
-			'embedType'  => $o['embed_type'],
-			'scriptUrl'  => self::embed_script_url( $o['portal_id'], $o['region'], $o['embed_type'] ),
-			'lazy'       => (bool) $o['lazy_load'],
-			'rootMargin' => $o['root_margin'],
-			'events'     => array(
-				'ready'  => $o['event_ready'],
-				'submit' => $o['event_submit'],
-				'error'  => $o['event_error'],
+			'portalId'          => $o['portal_id'],
+			'region'            => $o['region'],
+			'embedType'         => $o['embed_type'],
+			'scriptUrl'         => self::embed_script_url( $o['portal_id'], $o['region'], $o['embed_type'] ),
+			'meetingsScriptUrl' => self::MEETINGS_SCRIPT_URL,
+			'lazy'              => (bool) $o['lazy_load'],
+			'rootMargin'        => $o['root_margin'],
+			'events'            => array(
+				'ready'   => $o['event_ready'],
+				'submit'  => $o['event_submit'],
+				'error'   => $o['event_error'],
+				'meeting' => $o['event_meeting'],
 			),
 			// Debug output only for logged-in administrators.
-			'debug'      => $o['debug'] && current_user_can( 'manage_options' ),
-			'scriptAttr' => $this->script_attributes( 'embed' ),
+			'debug'             => $o['debug'] && current_user_can( 'manage_options' ),
+			'scriptAttr'        => $this->script_attributes( 'embed' ),
 		);
 
 		/**
