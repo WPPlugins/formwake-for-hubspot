@@ -1,0 +1,144 @@
+/**
+ * FormWake settings page. Loaded on Settings → FormWake only.
+ * Stays close to the WordPress admin look; the only accent color is the brand green.
+ */
+
+.formwake-settings {
+	--formwake-green: #13765a;
+	--formwake-border: #c3c4c7;
+	--formwake-divider: #f0f0f1;
+	max-width: 1200px;
+}
+
+/* Header */
+.formwake-header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 12px 0 16px;
+}
+
+.formwake-header img {
+	border-radius: 9px;
+}
+
+.formwake-settings .formwake-header h1 {
+	margin: 0;
+	padding: 0;
+}
+
+.formwake-version {
+	padding: 1px 8px;
+	border: 1px solid var(--formwake-border);
+	border-radius: 999px;
+	background: #fff;
+	color: #50575e;
+	font-size: 12px;
+	line-height: 1.6;
+}
+
+/* Status box */
+.formwake-status {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0 0 20px;
+	padding: 10px 14px;
+	border: 1px solid var(--formwake-border);
+	border-left-width: 4px;
+	background: #fff;
+}
+
+.formwake-status p {
+	margin: 0;
+}
+
+.formwake-status--ok {
+	border-left-color: var(--formwake-green);
+}
+
+.formwake-status--ok .dashicons {
+	color: var(--formwake-green);
+}
+
+.formwake-status--todo {
+	border-left-color: #8c8f94;
+}
+
+/* Two columns, sidebar below the form on narrow screens */
+.formwake-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 320px;
+	gap: 20px;
+	align-items: start;
+}
+
+@media (max-width: 1100px) {
+	.formwake-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+/* Cards */
+.formwake-card {
+	margin: 0 0 20px;
+	padding: 0 20px 4px;
+	border: 1px solid var(--formwake-border);
+	background: #fff;
+	box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04);
+}
+
+.formwake-card h2 {
+	margin: 0 -20px 4px;
+	padding: 12px 20px;
+	border-bottom: 1px solid var(--formwake-divider);
+	font-size: 14px;
+}
+
+.formwake-card h3 {
+	margin: 16px 0 4px;
+	font-size: 13px;
+}
+
+.formwake-card .form-table {
+	margin-top: 0;
+}
+
+.formwake-main .submit {
+	padding-top: 0;
+}
+
+/* Sidebar */
+.formwake-sidebar .formwake-card {
+	padding: 0 16px 8px;
+}
+
+.formwake-sidebar .formwake-card h2 {
+	margin: 0 -16px 4px;
+	padding: 12px 16px;
+}
+
+.formwake-shortcode {
+	display: flex;
+	gap: 8px;
+	align-items: stretch;
+}
+
+.formwake-shortcode code {
+	flex: 1;
+	padding: 6px 8px;
+	border: 1px solid #dcdcde;
+	background: #f6f7f7;
+	font-size: 12px;
+	overflow-wrap: anywhere;
+}
+
+.formwake-copy.is-copied {
+	border-color: var(--formwake-green);
+	color: var(--formwake-green);
+}
+
+.formwake-links {
+	padding-top: 8px;
+	border-top: 1px solid var(--formwake-divider);
+}

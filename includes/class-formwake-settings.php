@@ -22,6 +22,13 @@ class FormWake_Settings {
 	private $options;
 
 	/**
+	 * Hook suffix of the settings page (set in add_page()), used to load assets only there.
+	 *
+	 * @var string
+	 */
+	private $hook_suffix = '';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param FormWake_Options $options Options service.
@@ -38,6 +45,7 @@ class FormWake_Settings {
 	public function register_hooks() {
 		add_action( 'admin_init', array( $this, 'register_settings' ) );
 		add_action( 'admin_menu', array( $this, 'add_page' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_filter( 'plugin_action_links_' . plugin_basename( FORMWAKE_FILE ), array( $this, 'action_links' ) );
 		// Saving the option requires the same capability as viewing the page.
 		add_filter( 'option_page_capability_' . $this->page_slug(), array( $this, 'capability' ) );
@@ -67,12 +75,38 @@ class FormWake_Settings {
 	 * @return void
 	 */
 	public function add_page() {
-		add_options_page(
+		$hook_suffix = add_options_page(
 			__( 'FormWake for HubSpot', 'formwake-for-hubspot' ),
 			__( 'FormWake', 'formwake-for-hubspot' ),
 			self::CAPABILITY,
 			$this->page_slug(),
 			array( $this, 'render_page' )
+		);
+
+		$this->hook_suffix = is_string( $hook_suffix ) ? $hook_suffix : '';
+	}
+
+	/**
+	 * Loads the admin CSS/JS on the settings page only.
+	 *
+	 * @param string $hook_suffix Current admin page.
+	 * @return void
+	 */
+	public function enqueue_assets( $hook_suffix ) {
+		if ( '' === $this->hook_suffix || $hook_suffix !== $this->hook_suffix ) {
+			return;
+		}
+
+		wp_enqueue_style( 'formwake-admin', FORMWAKE_URL . 'assets/css/formwake-admin.css', array(), FORMWAKE_VERSION );
+		wp_enqueue_script(
+			'formwake-admin',
+			FORMWAKE_URL . 'assets/js/formwake-admin.js',
+			array(),
+			FORMWAKE_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
 		);
 	}
 
@@ -107,10 +141,16 @@ class FormWake_Settings {
 
 		$page = $this->page_slug();
 
-		add_settings_section( 'formwake_account', __( 'HubSpot account', 'formwake-for-hubspot' ), '__return_null', $page );
-		add_settings_section( 'formwake_loading', __( 'Loading', 'formwake-for-hubspot' ), '__return_null', $page );
-		add_settings_section( 'formwake_tracking', __( 'GTM dataLayer events', 'formwake-for-hubspot' ), array( $this, 'render_tracking_intro' ), $page );
-		add_settings_section( 'formwake_debug', __( 'Debugging', 'formwake-for-hubspot' ), '__return_null', $page );
+		// Each section is wrapped in a card (before_section/after_section, WP 6.1+).
+		$card = array(
+			'before_section' => '<div class="formwake-card">',
+			'after_section'  => '</div>',
+		);
+
+		add_settings_section( 'formwake_account', __( 'HubSpot account', 'formwake-for-hubspot' ), '__return_null', $page, $card );
+		add_settings_section( 'formwake_loading', __( 'Loading', 'formwake-for-hubspot' ), '__return_null', $page, $card );
+		add_settings_section( 'formwake_tracking', __( 'GTM dataLayer events', 'formwake-for-hubspot' ), array( $this, 'render_tracking_intro' ), $page, $card );
+		add_settings_section( 'formwake_debug', __( 'Debugging', 'formwake-for-hubspot' ), '__return_null', $page, $card );
 
 		$fields = array(
 			'portal_id'    => array( 'formwake_account', __( 'Portal ID', 'formwake-for-hubspot' ), 'text', __( 'Your HubSpot account ID (digits only).', 'formwake-for-hubspot' ) ),
@@ -126,10 +166,7 @@ class FormWake_Settings {
 				__( 'Embed type', 'formwake-for-hubspot' ),
 				'select',
 				__( 'The developer embed requires Marketing Hub or Content Hub Professional/Enterprise.', 'formwake-for-hubspot' ),
-				array(
-					'frame' => __( 'Standard (iframe)', 'formwake-for-hubspot' ),
-					'html'  => __( 'Developer embed (no iframe)', 'formwake-for-hubspot' ),
-				),
+				$this->embed_type_labels(),
 			),
 			'lazy_load'    => array( 'formwake_loading', __( 'Lazy loading', 'formwake-for-hubspot' ), 'checkbox', __( 'Load the HubSpot script only when a form comes close to the viewport.', 'formwake-for-hubspot' ) ),
 			'root_margin'  => array( 'formwake_loading', __( 'Preload distance', 'formwake-for-hubspot' ), 'text', __( 'How early to start loading before the form becomes visible, e.g. "200px".', 'formwake-for-hubspot' ) ),
@@ -226,25 +263,130 @@ class FormWake_Settings {
 			return;
 		}
 		?>
-		<div class="wrap">
-			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+		<div class="wrap formwake-settings">
+			<div class="formwake-header">
+				<img src="<?php echo esc_url( FORMWAKE_URL . 'assets/images/icon.svg' ); ?>" width="40" height="40" alt="" />
+				<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
+				<span class="formwake-version"><?php echo esc_html( 'v' . FORMWAKE_VERSION ); ?></span>
+			</div>
+			<hr class="wp-header-end" />
+
+			<?php $this->render_status(); ?>
+
+			<div class="formwake-layout">
+				<form class="formwake-main" action="options.php" method="post">
+					<?php
+					settings_fields( $this->page_slug() );
+					do_settings_sections( $this->page_slug() );
+					submit_button();
+					?>
+				</form>
+				<?php $this->render_sidebar(); ?>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Labels of the embed types, keyed by option value.
+	 *
+	 * @return array<string, string>
+	 */
+	private function embed_type_labels() {
+		return array(
+			'frame' => __( 'Standard (iframe)', 'formwake-for-hubspot' ),
+			'html'  => __( 'Developer embed (no iframe)', 'formwake-for-hubspot' ),
+		);
+	}
+
+	/**
+	 * Status box: shows the saved configuration or what is still missing.
+	 *
+	 * @return void
+	 */
+	private function render_status() {
+		if ( ! $this->options->is_configured() ) {
+			?>
+			<div class="formwake-status formwake-status--todo">
+				<span class="dashicons dashicons-info-outline" aria-hidden="true"></span>
+				<p><?php esc_html_e( 'Enter your HubSpot portal ID below to start embedding forms.', 'formwake-for-hubspot' ); ?></p>
+			</div>
+			<?php
+			return;
+		}
+
+		$labels     = $this->embed_type_labels();
+		$embed_type = (string) $this->options->get( 'embed_type' );
+		?>
+		<div class="formwake-status formwake-status--ok">
+			<span class="dashicons dashicons-yes-alt" aria-hidden="true"></span>
 			<p>
 				<?php
 				printf(
-					/* translators: %s: shortcode example */
-					esc_html__( 'Embed a form with the shortcode %s. Find the form ID in HubSpot under Marketing → Forms → (form) → Share/Embed.', 'formwake-for-hubspot' ),
-					'<code>' . esc_html( '[formwake id="FORM-UUID" min_height="400"]' ) . '</code>'
+					/* translators: 1: HubSpot portal ID, 2: region (e.g. eu1), 3: embed type label */
+					esc_html__( 'Ready: portal %1$s · region %2$s · %3$s', 'formwake-for-hubspot' ),
+					esc_html( (string) $this->options->get( 'portal_id' ) ),
+					esc_html( (string) $this->options->get( 'region' ) ),
+					esc_html( isset( $labels[ $embed_type ] ) ? $labels[ $embed_type ] : $embed_type )
 				);
 				?>
 			</p>
-			<form action="options.php" method="post">
-				<?php
-				settings_fields( $this->page_slug() );
-				do_settings_sections( $this->page_slug() );
-				submit_button();
-				?>
-			</form>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Help sidebar: shortcode to copy and short how-tos.
+	 *
+	 * @return void
+	 */
+	private function render_sidebar() {
+		$shortcode = '[formwake id="FORM-UUID" min_height="400"]';
+		?>
+		<aside class="formwake-sidebar">
+			<div class="formwake-card">
+				<h2><?php esc_html_e( 'Embed a form', 'formwake-for-hubspot' ); ?></h2>
+				<p><?php esc_html_e( 'Add this shortcode to any page and replace FORM-UUID with the ID of your form:', 'formwake-for-hubspot' ); ?></p>
+				<div class="formwake-shortcode">
+					<code id="formwake-shortcode"><?php echo esc_html( $shortcode ); ?></code>
+					<button type="button" class="button formwake-copy" data-copy-target="formwake-shortcode" data-label-copied="<?php esc_attr_e( 'Copied', 'formwake-for-hubspot' ); ?>">
+						<?php esc_html_e( 'Copy', 'formwake-for-hubspot' ); ?>
+					</button>
+				</div>
+				<p class="formwake-copy-status screen-reader-text" aria-live="polite"></p>
+				<h3><?php esc_html_e( 'Form ID and region', 'formwake-for-hubspot' ); ?></h3>
+				<p><?php esc_html_e( 'In HubSpot, open Marketing → Forms → (your form) → Share → Embed code. The form ID is data-form-id, the region is data-region (eu1 = EU, na1/na2 = US).', 'formwake-for-hubspot' ); ?></p>
+			</div>
+
+			<div class="formwake-card">
+				<h2><?php esc_html_e( 'Help', 'formwake-for-hubspot' ); ?></h2>
+				<h3><?php esc_html_e( 'Google Tag Manager', 'formwake-for-hubspot' ); ?></h3>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: dataLayer event name for successful submissions */
+						esc_html__( 'Create a Custom Event trigger with the event name %s. Useful Data Layer Variables: form_id, conversion_id, page_path.', 'formwake-for-hubspot' ),
+						'<code>' . esc_html( (string) $this->options->get( 'event_submit' ) ) . '</code>'
+					);
+					?>
+				</p>
+				<h3><?php esc_html_e( 'Cookie banner', 'formwake-for-hubspot' ); ?></h3>
+				<p>
+					<?php
+					printf(
+						/* translators: %s: filter name */
+						esc_html__( 'If your consent tool blocks the form, use the %s filter to mark the scripts as necessary. Examples are in the plugin description.', 'formwake-for-hubspot' ),
+						'<code>formwake_script_attributes</code>'
+					);
+					?>
+				</p>
+				<p class="formwake-links">
+					<a href="<?php echo esc_url( 'https://wordpress.org/plugins/formwake-for-hubspot/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Plugin description', 'formwake-for-hubspot' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'formwake-for-hubspot' ); ?></span></a>
+					·
+					<a href="<?php echo esc_url( 'https://wordpress.org/support/plugin/formwake-for-hubspot/' ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Support forum', 'formwake-for-hubspot' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'formwake-for-hubspot' ); ?></span></a>
+				</p>
+			</div>
+		</aside>
 		<?php
 	}
 }

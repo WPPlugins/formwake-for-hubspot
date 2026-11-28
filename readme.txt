@@ -4,7 +4,7 @@ Tags: hubspot, forms, lazy load, google tag manager, datalayer
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.1.0
+Stable tag: 0.2.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -92,12 +92,16 @@ Debug output is only printed for logged-in administrators. If you use a page cac
 
 == Screenshots ==
 
-1. Settings page: portal ID, region, embed type, lazy loading distance and dataLayer event names.
+1. Settings page: status box, all options in clear sections and a help sidebar with the shortcode to copy.
 2. A HubSpot form embedded with the [formwake] shortcode. The HubSpot script only loads when the form comes close to the viewport.
 3. Google Tag Manager preview: the hubspot_form_submit event with form_id, instance_id, conversion_id and page_path.
 4. A GTM Custom Event trigger on hubspot_form_submit – all you need to fire GA4 or Google Ads conversion tags.
 
 == Changelog ==
+
+= 0.2.0 =
+* Settings page redesign: status box, sections as cards, help sidebar with copy-to-clipboard shortcode, GTM and cookie banner tips.
+* Admin CSS/JS are loaded on the FormWake settings page only.
 
 = 0.1.0 =
 * Initial release: settings page, shortcode, lazy loading, dataLayer events, script attribute filter.

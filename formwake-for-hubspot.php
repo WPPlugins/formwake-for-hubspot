@@ -2,10 +2,10 @@
 /**
  * Plugin Name:       FormWake for HubSpot
  * Description:       Lazy-loads forms from the new HubSpot form editor, keeps them independent of marketing consent and pushes clean dataLayer events for GTM.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.3
  * Requires PHP:      7.4
- * Author:            Cedric Borkowski
+ * Author:            Borko Labs
  * License:           GPL-2.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       formwake-for-hubspot
@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
  * must remain string literals for WPCS and i18n tooling, so renaming the
  * plugin still requires a search/replace (see CLAUDE.md).
  */
-define( 'FORMWAKE_VERSION', '0.1.0' );
+define( 'FORMWAKE_VERSION', '0.2.0' );
 define( 'FORMWAKE_NAME', 'FormWake for HubSpot' );
 define( 'FORMWAKE_SLUG', 'formwake-for-hubspot' );
 define( 'FORMWAKE_PREFIX', 'formwake_' );
