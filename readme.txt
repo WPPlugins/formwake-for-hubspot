@@ -4,7 +4,7 @@ Tags: hubspot, forms, lazy load, google tag manager, datalayer
 Requires at least: 6.3
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 0.2.0
+Stable tag: 0.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,20 @@ FormWake for HubSpot embeds forms built with HubSpot's updated form editor witho
 * **GTM tracking:** form events are pushed to `window.dataLayer` as `hubspot_form_ready`, `hubspot_form_submit` and `hubspot_form_error` (names configurable). Only IDs and the page path are sent – never field values or other personal data.
 
 Assets are only loaded on pages that actually contain a form. No jQuery, no build step, no HTTP requests from PHP.
+
+= Benchmark =
+
+The same landing page with two HubSpot forms below the fold, once with HubSpot's official embed code and once with FormWake. Simulated mid-range phone (4x CPU slowdown, 1.6 Mbit/s, 150 ms latency, empty cache), visitor stays at the top for 10 seconds. Median of 5 runs.
+
+HubSpot embed → FormWake:
+
+* **Transferred data:** 2,486 KB → 367 KB (−85 %)
+* **Requests to HubSpot:** 72 → 0
+* **Page fully loaded (load event):** 14.7 s → 3.6 s (−76 %)
+* **Largest Contentful Paint:** 3.8 s → 3.4 s (−10 %)
+* **Total Blocking Time:** 203 ms → 30 ms (−85 %)
+
+The forms still load as soon as a visitor scrolls towards them. If a form is visible right away, FormWake cannot make that form faster – it still skips the forms further down the page (−45 % transferred data in the same test). Results depend on your page, theme and hosting.
 
 This plugin is not affiliated with or endorsed by HubSpot, Inc.
 
@@ -76,7 +90,7 @@ The dataLayer events are only written to the `window.dataLayer` array in the vis
 
 = Does it work with legacy HubSpot forms? =
 
-No. Version 0.1 supports forms from the updated form editor only.
+No. FormWake supports forms from the updated HubSpot form editor only.
 
 = Where do I find the form ID and region? =
 
@@ -84,7 +98,11 @@ In HubSpot, open the form and click "Get embed code". The code contains `data-fo
 
 = Do multiple forms on one page work? =
 
-Yes. The HubSpot script is loaded only once per page. When the first form comes close to the viewport, all forms on the page are initialized.
+Yes. Each form loads on its own when it comes close to the viewport, so a form further down the page costs nothing until the visitor scrolls there. The HubSpot script itself is loaded only once per page.
+
+= Does it work in popups, tabs and accordions? =
+
+Yes. A form inside a hidden element (closed popup, inactive tab, collapsed accordion) loads when it becomes visible. Forms that a theme or page builder inserts later via JavaScript are detected automatically. If a custom script needs it, call `window.formwake.scan( element )` after inserting the form markup.
 
 = Debug mode shows nothing =
 
@@ -98,6 +116,11 @@ Debug output is only printed for logged-in administrators. If you use a page cac
 4. A GTM Custom Event trigger on hubspot_form_submit – all you need to fire GA4 or Google Ads conversion tags.
 
 == Changelog ==
+
+= 0.3.0 =
+* Each form now loads on its own when it comes close to the viewport (previously all forms loaded with the first one).
+* Forms in popups, tabs and accordions load when they become visible.
+* Forms inserted later via JavaScript are detected automatically; new `window.formwake.scan()` for custom scripts.
 
 = 0.2.0 =
 * Settings page redesign: status box, sections as cards, help sidebar with copy-to-clipboard shortcode, GTM and cookie banner tips.
